@@ -31,6 +31,8 @@
   },
   "scripts": {
     "test": "mocha",
+    "build:academate": "bash scripts/build-academate",
+    "test:academate": "node --test test/academate.test.cjs && ./build.sh -d && puppeteer browsers install chrome && ./scripts/runtests.sh -i -g 'AcadeMate save destinations'",
     "update-single-file": "scripts/update-single-file"
   }
 }

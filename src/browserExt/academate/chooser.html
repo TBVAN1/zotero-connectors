@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<title>Zotero Connector</title>
+	<script src="../browser-polyfill.js" defer></script>
+	<script src="chooser.js" defer></script>
+	<style>
+		:root { color-scheme: light dark; }
+		body { margin: 6px; min-width: 215px; font: menu; color: CanvasText; background: Canvas; }
+		body.notice { max-width: 32em; margin: 24px; }
+		button { display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 4px; }
+		button { text-align: start; font: inherit; color: inherit; background: transparent; }
+		button:enabled:hover, button:enabled:focus-visible { background: Highlight; color: HighlightText; }
+		button:disabled { opacity: .6; }
+		p { margin: 8px 10px; }
+	</style>
+</head>
+<body>
+	<div id="choices" hidden>
+		<button type="button" data-destination="zotero"></button>
+		<button type="button" data-destination="academate"></button>
+	</div>
+	<p role="status" hidden></p>
+</body>
+</html>

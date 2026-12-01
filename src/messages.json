@@ -1,4 +1,25 @@
 {
+	"academate_save": {
+		"message": "Save to AcadeMate Paper"
+	},
+	"academate_connect": {
+		"message": "Connect This AcadeMate Server"
+	},
+	"academate_connected": {
+		"message": "Connected to AcadeMate Paper. This will be your destination when you choose Save to AcadeMate Paper."
+	},
+	"academate_invalidServer": {
+		"message": "Could not verify this AcadeMate server. Open its HTTPS web reader and choose Connect This AcadeMate Server from the Zotero toolbar icon again."
+	},
+	"academate_localUnavailable": {
+		"message": "Could not detect AcadeMate Paper on this computer. Open your AcadeMate web reader, then right-click the Zotero toolbar icon and choose Connect This AcadeMate Server."
+	},
+	"academate_unsupportedPage": {
+		"message": "Open an arXiv abstract or PDF page to save to AcadeMate Paper."
+	},
+	"academate_openFailed": {
+		"message": "The Connector could not open the selected save destination."
+	},
 	"general_saveTo": {
 		"message": "Save to $1"
 	},

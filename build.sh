@@ -213,7 +213,11 @@ function copyResources {
 		
 		if [ -f $code/zotero/connector.json ]; then
 			mkdir -p $target_dir
-			cp $code/zotero/connector.json "$target_dir/messages.json"
+			if [[ $code = 'zh-CN' ]]; then
+				jq -s 'add' "$code/zotero/connector.json" "$SRCDIR/academate-messages-zh.json" > "$target_dir/messages.json"
+			else
+				cp $code/zotero/connector.json "$target_dir/messages.json"
+			fi
 		fi
 	done
 	popd > /dev/null

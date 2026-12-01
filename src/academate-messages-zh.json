@@ -1,0 +1,23 @@
+{
+	"academate_save": {
+		"message": "保存到 AcadeMate Paper"
+	},
+	"academate_connect": {
+		"message": "连接此 AcadeMate 服务"
+	},
+	"academate_connected": {
+		"message": "已连接 AcadeMate Paper。以后选择保存到 AcadeMate Paper 时会使用此服务。"
+	},
+	"academate_invalidServer": {
+		"message": "无法验证此 AcadeMate 服务。请打开它的 HTTPS 阅读器，然后在 Zotero 工具栏图标的右键菜单中重新连接。"
+	},
+	"academate_localUnavailable": {
+		"message": "未检测到本机的 AcadeMate Paper。请打开你的 AcadeMate 阅读器，再右键点击 Zotero 工具栏图标并选择「连接此 AcadeMate 服务」。"
+	},
+	"academate_unsupportedPage": {
+		"message": "请打开 arXiv 摘要页或 PDF 页，再保存到 AcadeMate Paper。"
+	},
+	"academate_openFailed": {
+		"message": "Zotero Connector 无法打开所选的保存目标。"
+	}
+}

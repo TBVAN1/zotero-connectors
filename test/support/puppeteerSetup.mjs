@@ -117,10 +117,9 @@ export async function mochaGlobalSetup() {
 	
 	const launchOptions = {
 		headless: headlessMode,
-		args: [
-			`--disable-extensions-except=${EXTENSION_PATH}`,
-			`--load-extension=${EXTENSION_PATH}`,
-		],
+		pipe: true,
+		enableExtensions: [EXTENSION_PATH],
+		args: ['--enable-unsafe-extension-debugging'],
 	};
 	
 	const browser = await puppeteer.launch(launchOptions);
@@ -218,4 +217,4 @@ export async function mochaGlobalTeardown() {
 	else if (noQuit) {
 		console.log('Skipping browser close due to NO_QUIT=true.');
 	}
-} 
+}

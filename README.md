@@ -2,6 +2,25 @@
 
 [![Build Status](https://travis-ci.org/zotero/zotero-connectors.svg?branch=master)](https://travis-ci.org/zotero/zotero-connectors)
 
+## AcadeMate Paper
+
+On an arXiv abstract or PDF page, choose **Save to AcadeMate Paper** from the page context menu or click the Zotero toolbar icon and choose a destination. AcadeMate opens the import page using your existing web sign-in.
+
+The Connector detects an instance at `https://127.0.0.1:8443`. For a different deployment, open its HTTPS web reader once and choose **Connect This AcadeMate Server** from the Zotero toolbar icon's right-click menu. The Connector remembers that address for later saves. If AcadeMate opens its login page, sign in and choose the save action again. Use the browser's normal certificate trust settings for a locally issued certificate.
+
+With Node.js, `rsvg-convert`, `rsync`, `jq`, and `zip` installed, run the commands below.
+
+```sh
+git submodule update --init
+npm ci
+npm run test:academate
+npm run build:academate
+```
+
+Load `build/manifestv3` as an unpacked extension in Chrome or Edge. In Firefox, open `about:debugging#/runtime/this-firefox` and use **Load Temporary Add-on** with `dist/zotero-academate-firefox.zip`. Firefox requires Mozilla signing for a permanent installation. The test command builds a debug extension and runs Chromium in a separate profile.
+
+In macOS Safari, select **Show features for web developers** in **Settings > Advanced**. In **Settings > Developer**, choose **Add Temporary Extension** and select `dist/zotero-academate-safari.zip`. Grant the extension website access when Safari asks. Safari removes the temporary extension when it quits or after 24 hours.
+
 ## Building
 
 1. `git clone https://github.com/zotero/zotero-connectors.git`

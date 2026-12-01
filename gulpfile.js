@@ -144,6 +144,7 @@ if (!argv.p) {
 }
 var backgroundIncludeBrowserExt = backgroundInclude.concat([
 	'hostPermissions.js',
+	'academate.js',
 	'webRequestIntercept.js',
 	'contentTypeHandler.js',
 	'saveWithoutProgressWindow.js',

@@ -1,0 +1,24 @@
+#!/bin/bash
+# SPDX-License-Identifier: AGPL-3.0-or-later
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+./build.sh
+
+for platform in manifestv3 firefox safari; do
+	manifest="build/$platform/manifest.json"
+	jq '.name = "Zotero Connector (AcadeMate)"
+		| if .applications.gecko then
+			.applications.gecko.id = "academate-connector@local.invalid"
+			| del(.applications.gecko.update_url)
+		  else . end' "$manifest" > "$manifest.new"
+	mv "$manifest.new" "$manifest"
+done
+
+mkdir -p dist
+for package in chromium:manifestv3 firefox:firefox safari:safari; do
+	name="zotero-academate-${package%:*}.zip"
+	rm -f "dist/$name"
+	(cd "build/${package#*:}" && zip -qr "../../dist/$name" .)
+	printf '%s\n' "dist/$name"
+done

@@ -39,6 +39,9 @@ Zotero.Connector_Browser = new function() {
 	var _isBetaBuildBeyondExpiration = false;
 	this._tabInfo = _tabInfo;
 	let buttonContext = ['browser_action'];
+	const acadeMateChooser = 'academate/chooser.html';
+	const acadeMateSaveMenu = 'zotero-context-menu-academate-save';
+	const acadeMateConnectMenu = 'zotero-context-menu-academate-connect';
 	
 	// Set true for long-running tasks like a Google Docs integration HTTP request to Zotero
 	// where MV3 otherwise would kill the service worker and break the integration session
@@ -701,25 +704,43 @@ Zotero.Connector_Browser = new function() {
 		if (!tab) {
 			tab = await getCurrentTab();
 		}
-		if (Zotero.Prefs.get('firstUse') || _isBetaBuildBeyondExpiration) return _showMessageButton(tab);
+		let firstUse = Zotero.Prefs.get('firstUse');
+		if (_isBetaBuildBeyondExpiration) return _showMessageButton(tab);
 		if (!tab.active || tab.id < 0) return;
 		let url = tab.url || tab.pendingUrl;
 		if (!url) {
 			// A new fun bug from Chrome where the url is sometimes an empty string
 			return;
 		}
+		let arxivID = Zotero.AcadeMate.getArxivID(url);
+		await browser.action.setPopup({
+			tabId: tab.id,
+			popup: arxivID ? `${acadeMateChooser}?tabId=${tab.id}` : '',
+		});
 		browser.contextMenus.removeAll();
-		if (!browser.contextMenus.onClicked.hasListener(_handleContextMenuClick)) {
-			browser.contextMenus.onClicked.addListener(_handleContextMenuClick);
-		}
 
 		let isDisabled = _isDisabledForURL(url, true)
 		if (isDisabled) {
+			if (firstUse) return _showMessageButton(tab);
 			_showZoteroStatus(tab.id, isDisabled);
 			return;
-		} else {
-			_enableForTab(tab.id);
 		}
+		if (arxivID) {
+			browser.contextMenus.create({
+				id: acadeMateSaveMenu,
+				title: Zotero.getString('academate_save'),
+				contexts: ['all', ...buttonContext],
+			});
+		}
+		else if (url.startsWith('https://')) {
+			browser.contextMenus.create({
+				id: acadeMateConnectMenu,
+				title: Zotero.getString('academate_connect'),
+				contexts: buttonContext,
+			});
+		}
+		if (firstUse) return _showMessageButton(tab);
+		_enableForTab(tab.id);
 
 		let tabInfo = this.getTabInfo(tab.id);
 		var isPDF = tabInfo.isPDF;
@@ -825,11 +846,33 @@ Zotero.Connector_Browser = new function() {
 	
 	async function _handleContextMenuClick(info, tab) {
 		const id = info.menuItemId;
+		if (id === acadeMateSaveMenu || id === acadeMateConnectMenu) {
+			await Zotero.initDeferred.promise;
+			// Chromium associates a PDF viewer context-menu click with an internal tab.
+			if (Zotero.isChromium && tab.id === -1) tab = await getCurrentTab();
+			let connecting = id === acadeMateConnectMenu;
+			let { error } = await _runSaveAction(() => connecting
+				? Zotero.AcadeMate.connect(tab.url)
+				: Zotero.AcadeMate.save(tab));
+			if (error) {
+				await browser.tabs.create({
+					url: browser.runtime.getURL(`${acadeMateChooser}?notice=${encodeURIComponent(error)}`),
+					windowId: tab.windowId,
+				});
+			}
+			else if (connecting) {
+				await Zotero.Messaging.sendMessage('notify', [
+					Zotero.getString('academate_connected'), [Zotero.getString('general_done')], null, tab.status,
+				], tab);
+			}
+			return;
+		}
 		if (id.startsWith("zotero-context-menu-copy-unproxied")) {
 			// Request permissions before other async actions otherwise
 			// it's not treated like we do it within a gesture
 			await browser.permissions.request({permissions: ['clipboardWrite']});
 		}
+		await Zotero.initDeferred.promise;
 		const shouldContinue = await Zotero.HostPermissions.checkChromiumActionPermissions(tab);
 		if (!shouldContinue) {
 			return;
@@ -863,6 +906,30 @@ Zotero.Connector_Browser = new function() {
 			browser.tabs.update({ url: proxied });
 		}
 	}
+
+	async function _runSaveAction(task) {
+		try {
+			await task();
+			return { ok: true };
+		}
+		catch (error) {
+			if (error.message?.startsWith('academate_')) return { error: error.message };
+			Zotero.logError(error);
+			return { error: 'academate_openFailed' };
+		}
+	}
+
+	browser.runtime.onMessage.addListener((request, sender) => {
+		if (request?.type !== 'academate-choose-destination'
+				|| sender.url?.split('?')[0] !== browser.runtime.getURL(acadeMateChooser)) return;
+		return _runSaveAction(async () => {
+			await Zotero.initDeferred.promise;
+			let tab = await browser.tabs.get(request.tabId);
+			if (request.destination === 'academate') return Zotero.AcadeMate.save(tab);
+			if (request.destination === 'zotero') return _browserAction(tab);
+			throw new Error(`Unexpected save destination: ${request.destination}`);
+		});
+	});
 	
 	function _showZoteroStatus(tabID, message) {
 		Zotero.Connector.checkIsOnline().then(function(isOnline) {
@@ -1333,6 +1400,7 @@ Zotero.Connector_Browser = new function() {
 	}
 
 	browser.action.onClicked.addListener(waitForInit(logListenerErrors(_browserAction)));
+	browser.contextMenus.onClicked.addListener(logListenerErrors(_handleContextMenuClick));
 	
 	browser.tabs.onRemoved.addListener(waitForInit(logListenerErrors(_clearInfoForTab)));
 	
@@ -1349,6 +1417,13 @@ Zotero.Connector_Browser = new function() {
 		Zotero.Connector_Browser.onTabActivated(tab);
 		Zotero.Connector.reportActiveURL(url);
 	})));
+	if (!Zotero.isSafari) {
+		browser.windows.onFocusChanged.addListener(waitForInit(logListenerErrors(async windowId => {
+			if (windowId === browser.windows.WINDOW_ID_NONE) return;
+			let [tab] = await browser.tabs.query({ active: true, windowId });
+			if (tab) await Zotero.Connector_Browser._updateExtensionUI(tab);
+		})));
+	}
 	
 	browser.webNavigation.onCommitted.addListener(waitForInit(logListenerErrors(onNavigation)));
 	browser.webNavigation.onDOMContentLoaded.addListener(waitForInit(logListenerErrors(onDOMContentLoaded)))
